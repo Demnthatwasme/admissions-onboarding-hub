@@ -1,0 +1,137 @@
+{
+  "name": "Admissions Hub — CRM, Email & Ops Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "admissions-events",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Admissions Hub Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "student_applied",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Lead Created"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "student_enrolled",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Student Enrolled"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "onboarding_failed",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Onboarding Failed"
+            }
+          ]
+        }
+      },
+      "id": "event-router",
+      "name": "Route Lifecycle Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "REPLACE_WITH_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Leads", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.body.timestamp }}",
+            "Name": "={{ $json.body.data.student.name }}",
+            "Email": "={{ $json.body.data.student.email }}",
+            "Track": "={{ $json.body.data.student.track }}",
+            "Status": "={{ $json.body.data.student.status }}"
+          }
+        }
+      },
+      "id": "sheets-crm",
+      "name": "Append Lead to Google Sheets CRM",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [780, 140]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.data.student.email }}",
+        "subject": "Welcome! Your mentor is assigned",
+        "message": "=Hi {{ $json.body.data.student.name }}, your enrollment is confirmed and your mentor is {{ $json.body.data.student.mentor_name }} ({{ $json.body.data.student.mentor_email }})."
+      },
+      "id": "email-onboarding",
+      "name": "Send Onboarding Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [780, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'Action required: No mentor capacity for ' + $json.body.data.student.name + ' (' + $json.body.data.student.track + '). Open /ops to add a mentor and click Retry Onboarding.' }) }}"
+      },
+      "id": "ops-alert",
+      "name": "Alert Ops on Capacity Failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 460]
+    }
+  ],
+  "connections": {
+    "Admissions Hub Webhook": {
+      "main": [[{ "node": "Route Lifecycle Event", "type": "main", "index": 0 }]]
+    },
+    "Route Lifecycle Event": {
+      "main": [
+        [{ "node": "Append Lead to Google Sheets CRM", "type": "main", "index": 0 }],
+        [{ "node": "Send Onboarding Email", "type": "main", "index": 0 }],
+        [{ "node": "Alert Ops on Capacity Failure", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

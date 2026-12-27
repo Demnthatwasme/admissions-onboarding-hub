@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Application — Admissions &amp; Onboarding Hub</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Admissions &amp; Onboarding Hub</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link active" href="/">Application Form</a>
+      <a class="nav-link" href="/ops">Ops Portal</a>
+      <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </nav>
+  </header>
+
+  <main class="container container-narrow">
+    <section class="card">
+      <h1>Apply to the Cohort</h1>
+      <p class="subtitle">
+        Submit your details to register as a lead. Once payment is confirmed, a
+        mentor matching your track is automatically assigned.
+      </p>
+
+      <form id="apply-form" novalidate>
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            placeholder="e.g., Riya Sharma"
+            required
+            minlength="2"
+            maxlength="100"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="e.g., riya@example.com"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="track">Program Track</label>
+          <select id="track" name="track" required>
+            <option value="AI/ML">AI/ML</option>
+            <option value="Web Dev">Web Dev</option>
+          </select>
+        </div>
+
+        <button id="submit-btn" class="btn btn-primary btn-full" type="submit">
+          Submit Application
+        </button>
+      </form>
+
+      <div id="status-alert" class="alert" role="status" aria-live="polite"></div>
+
+      <div class="hint-box">
+        <strong>Next step for demo:</strong> Open the
+        <a href="/ops">Ops Portal</a> to simulate a signed payment webhook,
+        verify idempotency, inspect mentor capacity, and view automation logs.
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/apply.js"></script>
+</body>
+</html>

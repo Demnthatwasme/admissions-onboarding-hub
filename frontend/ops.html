@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ops Portal — Admissions &amp; Onboarding Hub</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Admissions &amp; Onboarding Hub — Ops Portal</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Application Form</a>
+      <a class="nav-link active" href="/ops">Ops Portal</a>
+      <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card-header">
+      <div>
+        <h1>Internal Operations Dashboard</h1>
+        <p class="subtitle" style="margin-bottom: 0;">
+          Track admissions leads, simulate signed payment webhooks, manage mentor
+          capacity, and inspect automation logs.
+        </p>
+      </div>
+      <div class="filter-group">
+        <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+        <a class="btn btn-secondary" href="/admin/logs/export">Export Logs CSV</a>
+      </div>
+    </div>
+
+    <div id="ops-toast" class="alert" role="status" aria-live="polite" style="margin-top: 0; margin-bottom: 16px;"></div>
+
+    <section class="kpi-grid" aria-label="Key metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Students</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Leads</div>
+        <div class="kpi-value" id="kpi-leads">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Enrolled</div>
+        <div class="kpi-value ok" id="kpi-enrolled">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Onboarding Failed</div>
+        <div class="kpi-value danger" id="kpi-failed">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Confirmed Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Error Logs</div>
+        <div class="kpi-value danger" id="kpi-errors">0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Students &amp; Onboarding Status</h2>
+        <span class="muted" style="font-size: 13px;">Actions execute the signed webhook &amp; capacity-matching pipeline.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Student</th>
+              <th>Track</th>
+              <th>Status</th>
+              <th>Assigned Mentor</th>
+              <th>Created (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody">
+            <tr><td colspan="7" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Mentor Capacity</h2>
+        <span class="muted" id="open-slots-label" style="font-size: 13px;"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mentor</th>
+              <th>Email</th>
+              <th>Track</th>
+              <th>Capacity Usage</th>
+              <th>Open Slots</th>
+            </tr>
+          </thead>
+          <tbody id="mentors-tbody">
+            <tr><td colspan="5" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form id="mentor-form" class="mentor-form-grid">
+        <div>
+          <label for="mentor-name">New Mentor Name</label>
+          <input id="mentor-name" type="text" placeholder="e.g., Maya Lin" required minlength="2" />
+        </div>
+        <div>
+          <label for="mentor-email">Email</label>
+          <input id="mentor-email" type="email" placeholder="maya@cohortops.demo" required />
+        </div>
+        <div>
+          <label for="mentor-track">Track</label>
+          <select id="mentor-track">
+            <option value="AI/ML">AI/ML</option>
+            <option value="Web Dev">Web Dev</option>
+          </select>
+        </div>
+        <div>
+          <label for="mentor-max">Max Students</label>
+          <input id="mentor-max" type="number" min="1" max="50" value="2" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Add Mentor</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Payments</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Student</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Received (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="payments-tbody">
+            <tr><td colspan="5" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Automation Logs</h2>
+        <div class="filter-group">
+          <button class="btn btn-secondary btn-sm pill-toggle active" data-filter="all" type="button">All</button>
+          <button class="btn btn-secondary btn-sm pill-toggle" data-filter="error" type="button">Errors Only</button>
+          <button class="btn btn-secondary btn-sm pill-toggle" data-filter="ok" type="button">OK Only</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Action</th>
+              <th>Status</th>
+              <th>Student</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody">
+            <tr><td colspan="5" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/ops.js"></script>
+</body>
+</html>
